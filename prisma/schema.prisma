@@ -1,0 +1,136 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+}
+
+enum LinkIcon {
+  GITHUB
+  INSTAGRAM
+  FACEBOOK
+  TIKTOK
+  YOUTUBE
+  X
+  DISCORD
+  TELEGRAM
+  LINE
+  WEBSITE
+  EMAIL
+  CUSTOM
+}
+
+model User {
+  id            String    @id @default(cuid())
+  username      String    @unique
+  email         String?   @unique
+  passwordHash  String
+  role          Role      @default(ADMIN)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  profile       Profile?
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Profile {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String
+  username      String   @unique
+  bio           String?
+  location      String?
+  avatarUrl     String?
+  onlineStatus  Boolean  @default(false)
+  siteTitle     String   @default("My Bio Link")
+  siteDescription String? @default("")
+  seoTitle      String?  @default("")
+  seoDescription  String? @default("")
+  ogImage       String?
+  favicon       String?
+  accentColor   String?  @default("#FFFFFF")
+  theme         String   @default("dark")
+  sections      Json     @default("{}")
+  footerText    String?  @default("")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  links         Link[]
+  projects      Project[]
+}
+
+model Link {
+  id          String   @id @default(cuid())
+  profileId   String
+  profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  url         String
+  icon        LinkIcon @default(CUSTOM)
+  customIcon  String?
+  isEnabled   Boolean  @default(true)
+  isFeatured  Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  clickCount  Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  clicks      LinkClick[]
+  @@index([profileId])
+  @@index([sortOrder])
+}
+
+model Project {
+  id          String   @id @default(cuid())
+  profileId   String
+  profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  imageUrl    String?
+  projectUrl  String?
+  githubUrl   String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@index([profileId])
+  @@index([sortOrder])
+}
+
+model LinkClick {
+  id        String   @id @default(cuid())
+  linkId    String
+  link      Link     @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  ip        String?
+  clickedAt DateTime @default(now())
+  @@index([linkId])
+  @@index([clickedAt])
+}
+
+model PageView {
+  id        String   @id @default(cuid())
+  path      String
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  @@index([createdAt])
+}
+
+model SiteSetting {
+  id   String @id @default(cuid())
+  key  String @unique
+  value String
+}
